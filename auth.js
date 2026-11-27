@@ -9,7 +9,7 @@
   // Supabase verlangt intern eine E-Mail. Wir bauen sie aus dem Benutzernamen – es wird nie eine Mail verschickt.
   const FAKE_DOMAIN = '@topfpflanxe.github.io';
   const toEmail = name => name.toLowerCase() + FAKE_DOMAIN;
-  const VERSION = 'v4';
+  const VERSION = 'v6';
 
   const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.6 4.2L12 4l4.4 7.2L21 7l-1.8 11.2H4.8L3 7zm2.2 12.6h13.6V22H5.2v-2.4z"/></svg>';
   const crownEl = () => { const s = document.createElement('span'); s.className = 'crown'; s.innerHTML = CROWN; return s; };
@@ -27,6 +27,7 @@
   const sb = ready ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
   let me = null;            // { name, admin }
+  let signedIn = false;     // es gibt eine Sitzung (auch wenn das Profil mal fehlt)
   let loginMode = false;    // false = Konto anlegen, true = Anmelden
   let dev = lsGet('tpfx_dev') === '1';
   let lastFocus = null;
@@ -62,7 +63,7 @@
       for (const t of ['profiles', 'settings']) {
         const { error } = await sb.from(t).select('*').limit(1);
         L.push(`Tabelle ${t}: ${error ? 'FEHLER ' + (error.code || '') + ' ' + error.message : 'ok'}`);
-        if (error) tips.push('Tabelle "' + t + '" fehlt: supabase-setup.sql im SQL Editor komplett ausführen (Run).');
+        if (error) tips.push(error.code === '42501' ? 'Zugriffsrechte fehlen: den GRANT-Block (Abschnitt 8 in supabase-setup.sql) im SQL Editor ausführen.' : 'Tabelle "' + t + '" fehlt: supabase-setup.sql im SQL Editor komplett ausführen (Run).');
       }
     }
     const m = String((x && x.message) || '').toLowerCase();
@@ -164,10 +165,12 @@
     btn.replaceChildren();
     if (me && me.admin) btn.append(crownEl());
     btn.append(me ? me.name : 'Anmelden');
-    cta.hidden = !!me;
+    cta.hidden = signedIn;
     form.hidden = !!me;
     done.hidden = !me;
+    $('authOut2').hidden = !(signedIn && !me);
     if (me) $('auHi').textContent = me.name;
+    const ma = $('menuAuth'); if (ma) ma.textContent = signedIn ? 'Abmelden' + (me ? ' (' + me.name + ')' : '') : 'Anmelden';
     applyDev();
   }
   function setMode(login) {
@@ -229,10 +232,26 @@
     } finally { submit.disabled = false; }
   });
 
-  $('authOut').addEventListener('click', async () => { if (sb) await sb.auth.signOut(); close(); });
+  // Abmelden: räumt die Sitzung auf diesem Gerät immer ab, auch wenn der Server nicht antwortet
+  async function logout() {
+    try { if (sb) await sb.auth.signOut({ scope: 'local' }); } catch (_) {}
+    signedIn = false; me = null; paint(); renderBoard();
+    close();
+  }
+  $('authOut').addEventListener('click', logout);
+  $('authOut2').addEventListener('click', logout);
+
+  // Mobiles Menü: Anmelden / Abmelden
+  const menuAuth = $('menuAuth');
+  if (menuAuth) menuAuth.addEventListener('click', e => {
+    e.preventDefault();
+    setTimeout(() => { const b = $('burger'); if (b && b.classList.contains('open')) b.click(); }, 0);
+    if (signedIn) logout(); else open();
+  });
 
   /* ---------- Session ---------- */
   async function loadMe(session) {
+    signedIn = !!session;
     if (!session) { me = null; paint(); return; }
     const { data, error } = await sb.from('profiles').select('username,is_admin').eq('id', session.user.id).maybeSingle();
     me = data ? { name: data.username, admin: data.is_admin } : null;

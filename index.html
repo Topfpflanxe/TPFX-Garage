@@ -64,6 +64,7 @@
     <a href="#projekt">Projekt</a>
     <a href="#merch">Merch</a>
     <a href="#galerie">Galerie</a>
+    <a href="#" id="menuAuth">Anmelden</a>
   </div>
 
   <main>
@@ -295,10 +296,36 @@
       </div>
     </section>
 
+  <!-- KREIDETAFEL -->
+  <section class="chalk" id="besucher" aria-labelledby="chalkTitle">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <filter id="chalkRough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </svg>
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow reveal"><span>04</span> Besucher</p>
+        <h2 class="title title--xl reveal" id="chalkTitle">Wer war <span class="o">hier?</span></h2>
+      </div>
+
+      <div class="chalk__board reveal">
+        <div class="chalk__meta">
+          <p class="chalk__count" id="chalkSub">Lade Tafel …</p>
+          <span class="chalk__devtag">Entwickleransicht</span>
+        </div>
+        <ul class="chalk__list" id="chalkList" aria-live="polite"></ul>
+        <button type="button" class="chalk__cta" id="chalkCta">Auf die Tafel schreiben →</button>
+      </div>
+      <div class="chalk__tray" aria-hidden="true"><i class="p1"></i><i class="p2"></i><i class="erase"></i></div>
+    </div>
+  </section>
+
     <!-- GALERIE / BILDERKETTE -->
     <section class="section strip" id="galerie">
       <div class="wrap sec-head">
-        <p class="eyebrow reveal"><span>04</span> Galerie</p>
+        <p class="eyebrow reveal"><span>05</span> Galerie</p>
         <h2 class="title title--xl reveal">Garage <span class="o">Culture</span></h2>
       </div>
 
@@ -325,32 +352,6 @@
   </footer>
 
 
-  <!-- KREIDETAFEL -->
-  <section class="chalk" id="besucher" aria-labelledby="chalkTitle">
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-      <filter id="chalkRough" x="-5%" y="-5%" width="110%" height="110%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="n"/>
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
-      </filter>
-    </svg>
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow reveal"><span>05</span> Besucher</p>
-        <h2 class="title title--xl reveal" id="chalkTitle">Wer war <span class="o">hier?</span></h2>
-      </div>
-
-      <div class="chalk__board reveal">
-        <div class="chalk__meta">
-          <p class="chalk__count" id="chalkSub">Lade Tafel …</p>
-          <span class="chalk__devtag">Entwickleransicht</span>
-        </div>
-        <ul class="chalk__list" id="chalkList" aria-live="polite"></ul>
-        <button type="button" class="chalk__cta" id="chalkCta">Auf die Tafel schreiben →</button>
-      </div>
-      <div class="chalk__tray" aria-hidden="true"><i class="p1"></i><i class="p2"></i><i class="erase"></i></div>
-    </div>
-  </section>
-
   <!-- ANMELDUNG -->
   <div class="auth" id="auth" aria-hidden="true">
     <div class="auth__backdrop" data-auth-close></div>
@@ -368,6 +369,7 @@
         </label>
         <p class="auth__err" id="auErr" role="alert"></p>
         <button class="auth__submit" id="auSubmit" type="submit">Konto anlegen</button>
+        <button class="auth__out" type="button" id="authOut2" hidden>Abmelden</button>
         <button class="auth__out" type="button" id="auSwitch">Schon ein Konto? Anmelden</button>
         <p class="auth__hint">Keine E-Mail nötig. Auf der Tafel erscheint nur dein Benutzername. Merk dir dein Passwort – zurücksetzen geht nicht.</p>
       </form>
@@ -463,7 +465,7 @@
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="auth.js?v=4"></script>
+  <script src="auth.js?v=6"></script>
   <script src="script.js"></script>
 </body>
 </html>

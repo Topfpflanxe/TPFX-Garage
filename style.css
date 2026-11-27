@@ -615,6 +615,11 @@ html.dev-on .polo__dev { display: flex; }
 
 @media (max-width: 800px) { .nav__right { gap: 10px; } }
 
+/* Anmelde-Fenster scrollbar, damit auf kleinen Handys nichts unerreichbar ist */
+.auth { display: flex; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.auth__box { margin: auto; }
+.auth__backdrop { position: fixed; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
   .mq:not(.mq--gallery) { overflow-x: auto; }
