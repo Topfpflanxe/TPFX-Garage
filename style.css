@@ -498,8 +498,10 @@ section[id] { scroll-margin-top: 40px; }
 
 /* ---------- Polo (groß) + Timer ---------- */
 @keyframes poloBlink { 50% { opacity: .25; } }
-.car--polo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; row-gap: clamp(36px, 5vw, 64px); }
-.car--polo .car__media { order: 2; aspect-ratio: 4 / 4.4; position: sticky; top: 100px; }
+.car--polo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; row-gap: clamp(36px, 5vw, 64px); }
+.car--polo .car__media { order: 2; aspect-ratio: auto; position: relative; background: none; }
+.car--polo .car__media img { display: block; width: 100%; height: auto; object-fit: contain; }
+.car--polo .car__media--img:hover img { scale: 1; }
 .car--polo .car__info { order: 1; }
 .car--polo .car__title { font-size: clamp(3.4rem, 7vw, 6.6rem); }
 .car--polo .car__info p:not(.eyebrow) { max-width: 60ch; font-size: clamp(1rem, 1.25vw, 1.15rem); line-height: 1.7; color: #b9b9b5; }
@@ -518,7 +520,7 @@ section[id] { scroll-margin-top: 40px; }
 
 @media (max-width: 800px) {
   .car--polo { grid-template-columns: 1fr; }
-  .car--polo .car__media { order: 0; position: relative; top: 0; aspect-ratio: 4 / 3; }
+  .car--polo .car__media { order: 0; }
   .car--polo .car__info { order: 1; }
   .polo__timer { order: 2; }
 }
