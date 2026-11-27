@@ -620,6 +620,22 @@ html.dev-on .polo__dev { display: flex; }
 .auth__box { margin: auto; }
 .auth__backdrop { position: fixed; }
 
+/* ---------- Polo Poster (Hochformat) ---------- */
+.polo__shoot { grid-column: 1 / -1; order: 4; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 96px); align-items: center; }
+.polo__poster { position: relative; margin: 0; width: min(100%, 520px); justify-self: center; transform: rotate(-2.2deg); transition: transform .8s var(--ease); }
+.polo__poster::before { content: ""; position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: 4px; transform: translate(18px, 18px); transition: transform .8s var(--ease); pointer-events: none; }
+.polo__poster img { position: relative; z-index: 1; display: block; width: 100%; height: auto; border-radius: 3px; cursor: zoom-in; box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .85), 0 0 0 1px var(--line); }
+.polo__poster:hover { transform: rotate(0deg) scale(1.015); }
+.polo__poster:hover::before { transform: translate(10px, 10px); }
+.polo__meta { margin: 0 0 18px !important; font: 700 clamp(.8rem, 1.6vw, 1rem) var(--font-mono) !important; letter-spacing: .24em; text-transform: uppercase; color: var(--accent) !important; }
+.polo__tap { margin: 18px 0 0 !important; font: 700 .68rem var(--font-mono) !important; letter-spacing: .18em; text-transform: uppercase; color: var(--muted) !important; }
+.polo__shootinfo p:not(.eyebrow):not(.polo__meta):not(.polo__tap) { font-size: clamp(1rem, 1.25vw, 1.15rem); line-height: 1.7; color: #b9b9b5; }
+
+@media (max-width: 800px) {
+  .polo__shoot { grid-template-columns: 1fr; }
+  .polo__poster { width: min(86%, 440px); margin-bottom: 18px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
   .mq:not(.mq--gallery) { overflow-x: auto; }
