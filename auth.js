@@ -9,6 +9,7 @@
   // Supabase verlangt intern eine E-Mail. Wir bauen sie aus dem Benutzernamen – es wird nie eine Mail verschickt.
   const FAKE_DOMAIN = '@topfpflanxe.github.io';
   const toEmail = name => name.toLowerCase() + FAKE_DOMAIN;
+  const VERSION = 'v4';
 
   const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.6 4.2L12 4l4.4 7.2L21 7l-1.8 11.2H4.8L3 7zm2.2 12.6h13.6V22H5.2v-2.4z"/></svg>';
   const crownEl = () => { const s = document.createElement('span'); s.className = 'crown'; s.innerHTML = CROWN; return s; };
@@ -29,6 +30,52 @@
   let loginMode = false;    // false = Konto anlegen, true = Anmelden
   let dev = lsGet('tpfx_dev') === '1';
   let lastFocus = null;
+
+
+  /* ---------- Diagnose: zeigt auf der Seite, was kaputt ist ---------- */
+  const diag = document.createElement('pre');
+  diag.hidden = true;
+  diag.style.cssText = 'margin:0 0 12px;padding:10px 12px;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#000;border:1px solid rgba(255,255,255,.18);border-radius:4px;color:#d7ff3a;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;user-select:text;-webkit-user-select:text';
+  err.after(diag);
+
+  async function diagnose(x) {
+    const L = [`auth.js ${VERSION}`], tips = [];
+    L.push('Supabase-Bibliothek: ' + (window.supabase ? 'geladen' : 'FEHLT'));
+    if (!window.supabase) tips.push('Die Supabase-Bibliothek wurde nicht geladen. Prüf, ob index.html die neue Version ist und ob dein Netz/Adblocker cdn.jsdelivr.net blockiert.');
+    L.push('URL und Key: ' + (SUPABASE_URL && SUPABASE_ANON_KEY ? 'gesetzt' : 'FEHLEN'));
+    if (!(SUPABASE_URL && SUPABASE_ANON_KEY)) tips.push('Trag URL und Key oben in auth.js ein.');
+    if (x) L.push(`Fehler: status=${x.status ?? '-'} code=${x.code ?? '-'} msg=${x.message || x}`);
+    if (ready) {
+      try {
+        const r = await fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_ANON_KEY } });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.msg || j.message || r.status);
+        L.push(`Supabase erreichbar: ja`);
+        L.push(`Neue Registrierungen erlaubt: ${j.disable_signup ? 'NEIN' : 'ja'}`);
+        L.push(`"Confirm email": ${j.mailer_autoconfirm ? 'aus (gut)' : 'AN – muss aus!'}`);
+        if (j.disable_signup) tips.push('Supabase → Authentication → Sign In / Providers: "Allow new users to sign up" einschalten.');
+        if (!j.mailer_autoconfirm) tips.push('Supabase → Authentication → Sign In / Providers → Email: "Confirm email" AUSSCHALTEN und Save.');
+      } catch (e) {
+        L.push('Supabase erreichbar: NEIN (' + e.message + ')');
+        tips.push('Die URL stimmt vermutlich nicht oder das Projekt ist pausiert (Dashboard öffnen und "Restore" klicken).');
+      }
+      for (const t of ['profiles', 'settings']) {
+        const { error } = await sb.from(t).select('*').limit(1);
+        L.push(`Tabelle ${t}: ${error ? 'FEHLER ' + (error.code || '') + ' ' + error.message : 'ok'}`);
+        if (error) tips.push('Tabelle "' + t + '" fehlt: supabase-setup.sql im SQL Editor komplett ausführen (Run).');
+      }
+    }
+    const m = String((x && x.message) || '').toLowerCase();
+    if (m.includes('database error')) tips.push('Der SQL-Teil mit dem Trigger fehlt oder ist kaputt: supabase-setup.sql nochmal komplett im SQL Editor ausführen.');
+    if (m.includes('invalid') && m.includes('email')) tips.push('Supabase lehnt die interne Adresse ab. Schick mir diese Diagnose.');
+    if (m.includes('failed to fetch') || m.includes('networkerror')) tips.push('Keine Verbindung zu Supabase: URL prüfen (nur https://….supabase.co, ohne /rest/v1/).');
+    if (tips.length) L.push('', ...[...new Set(tips)].map(t => '→ ' + t));
+    return L.join('\n');
+  }
+  async function showDiag(x) {
+    diag.hidden = false; diag.textContent = 'Prüfe …';
+    try { diag.textContent = await diagnose(x); } catch (e) { diag.textContent = 'Diagnose-Fehler: ' + e.message; }
+  }
 
   /* ---------- Tafel ---------- */
   function li(v, i) {
@@ -133,7 +180,7 @@
   }
   function open() {
     lastFocus = document.activeElement;
-    err.textContent = '';
+    err.textContent = ''; diag.hidden = true;
     paint();
     auth.classList.add('open'); auth.setAttribute('aria-hidden', 'false');
     setTimeout(() => (me ? done.querySelector('a,button') : nameIn).focus(), 50);
@@ -155,12 +202,12 @@
   /* ---------- Konto anlegen / Anmelden ---------- */
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    if (!ready) { err.textContent = 'Die Anmeldung ist noch nicht eingerichtet.'; return; }
+    if (!ready) { err.textContent = 'Die Anmeldung ist noch nicht eingerichtet.'; showDiag(); return; }
     const name = nameIn.value.trim(), pass = passIn.value;
     if (!/^[A-Za-z0-9_.\-]{3,20}$/.test(name)) { err.textContent = 'Benutzername: 3–20 Zeichen (Buchstaben, Zahlen, _ . -).'; return; }
     if (pass.length < 6) { err.textContent = 'Das Passwort braucht mindestens 6 Zeichen.'; return; }
 
-    submit.disabled = true; err.textContent = '';
+    submit.disabled = true; err.textContent = ''; diag.hidden = true;
     try {
       const res = loginMode
         ? await sb.auth.signInWithPassword({ email: toEmail(name), password: pass })
@@ -178,6 +225,7 @@
         : m.includes('rate') ? 'Zu viele Versuche – bitte kurz warten.'
         : m.includes('password') ? 'Das Passwort ist zu schwach oder zu kurz.'
         : 'Das hat nicht geklappt: ' + (x && x.message ? x.message : 'unbekannter Fehler');
+      showDiag(x);
     } finally { submit.disabled = false; }
   });
 
@@ -186,10 +234,15 @@
   /* ---------- Session ---------- */
   async function loadMe(session) {
     if (!session) { me = null; paint(); return; }
-    const { data } = await sb.from('profiles').select('username,is_admin').eq('id', session.user.id).maybeSingle();
+    const { data, error } = await sb.from('profiles').select('username,is_admin').eq('id', session.user.id).maybeSingle();
     me = data ? { name: data.username, admin: data.is_admin } : null;
     paint();
     renderBoard();
+    if (!me) {
+      open();
+      err.textContent = 'Angemeldet, aber es wurde kein Profil angelegt.';
+      showDiag(error || { message: 'database error: profil fehlt (Trigger)' });
+    }
   }
 
   setMode(false);
