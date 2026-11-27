@@ -2,12 +2,12 @@
    Einrichtung: siehe supabase-setup.sql und die Schritte im Chat. */
 (() => {
   // === HIER EINTRAGEN (Supabase → Project Settings → API) ===
-  const SUPABASE_URL = 'https://jixristlyofoqibfkowc.supabase.co/rest/v1/';       // z.B. https://abcdxyz.supabase.co
+  const SUPABASE_URL = 'https://jixristlyofoqibfkowc.supabase.co';       // z.B. https://abcdxyz.supabase.co
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImppeHJpc3RseW9mb3FpYmZrb3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NzYxMjMsImV4cCI6MjExMTM1MjEyM30.DhFqIsm5z1y3RM6ngiiMhoc2kkCLDfj6wPFFXABw-lg';  // "anon public" Key (der ist für den Browser gedacht)
   // ==========================================================
 
   // Supabase verlangt intern eine E-Mail. Wir bauen sie aus dem Benutzernamen – es wird nie eine Mail verschickt.
-  const FAKE_DOMAIN = '@tpfx-garage.example';
+  const FAKE_DOMAIN = '@topfpflanxe.github.io';
   const toEmail = name => name.toLowerCase() + FAKE_DOMAIN;
 
   const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.6 4.2L12 4l4.4 7.2L21 7l-1.8 11.2H4.8L3 7zm2.2 12.6h13.6V22H5.2v-2.4z"/></svg>';
@@ -177,7 +177,7 @@
         : m.includes('confirm_on') ? 'Server-Einstellung fehlt: „Confirm email" in Supabase ausschalten.'
         : m.includes('rate') ? 'Zu viele Versuche – bitte kurz warten.'
         : m.includes('password') ? 'Das Passwort ist zu schwach oder zu kurz.'
-        : 'Das hat nicht geklappt, versuch es nochmal.';
+        : 'Das hat nicht geklappt: ' + (x && x.message ? x.message : 'unbekannter Fehler');
     } finally { submit.disabled = false; }
   });
 
