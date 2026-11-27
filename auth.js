@@ -2,8 +2,8 @@
    Einrichtung: siehe supabase-setup.sql und die Schritte im Chat. */
 (() => {
   // === HIER EINTRAGEN (Supabase → Project Settings → API) ===
-  const SUPABASE_URL = '';       // z.B. https://abcdxyz.supabase.co
-  const SUPABASE_ANON_KEY = '';  // "anon public" Key (der ist für den Browser gedacht)
+  const SUPABASE_URL = 'https://jixristlyofoqibfkowc.supabase.co/rest/v1/';       // z.B. https://abcdxyz.supabase.co
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImppeHJpc3RseW9mb3FpYmZrb3djIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NzYxMjMsImV4cCI6MjExMTM1MjEyM30.DhFqIsm5z1y3RM6ngiiMhoc2kkCLDfj6wPFFXABw-lg';  // "anon public" Key (der ist für den Browser gedacht)
   // ==========================================================
 
   // Supabase verlangt intern eine E-Mail. Wir bauen sie aus dem Benutzernamen – es wird nie eine Mail verschickt.
