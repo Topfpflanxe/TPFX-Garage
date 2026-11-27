@@ -507,7 +507,7 @@ section[id] { scroll-margin-top: 40px; }
 .car--polo .car__info p:not(.eyebrow) { max-width: 60ch; font-size: clamp(1rem, 1.25vw, 1.15rem); line-height: 1.7; color: #b9b9b5; }
 .car--polo .car__info p[hidden] { display: none; }
 
-.polo__timer { grid-column: 1 / -1; order: 3; padding: clamp(24px, 4vw, 48px); border: 1px solid var(--line); border-radius: 6px; background: var(--surface); text-align: center; position: relative; overflow: hidden; }
+.polo__timer { grid-column: 1 / -1; order: 4; padding: clamp(24px, 4vw, 48px); border: 1px solid var(--line); border-radius: 6px; background: var(--surface); text-align: center; position: relative; overflow: hidden; }
 .polo__timer::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 50% 0%, rgba(215, 255, 58, .09), transparent 70%); pointer-events: none; }
 .polo__label { position: relative; margin: 0 0 clamp(16px, 3vw, 32px); font: 700 clamp(.75rem, 1.6vw, 1rem) var(--font-mono); letter-spacing: .28em; text-transform: uppercase; color: var(--accent); }
 .polo__digits { position: relative; display: flex; justify-content: center; align-items: flex-start; gap: clamp(6px, 2vw, 28px); }
@@ -522,7 +522,6 @@ section[id] { scroll-margin-top: 40px; }
   .car--polo { grid-template-columns: 1fr; }
   .car--polo .car__media { order: 0; }
   .car--polo .car__info { order: 1; }
-  .polo__timer { order: 2; }
 }
 
 /* ---------- Anmelde-Button & Modal ---------- */
@@ -622,7 +621,7 @@ html.dev-on .polo__dev { display: flex; }
 
 /* ---------- Polo Poster (765 x 1024) ---------- */
 .polo__shoot {
-  grid-column: 1 / -1; order: 4;
+  grid-column: 1 / -1; order: 3;
   display: grid; grid-template-columns: auto minmax(0, 440px); justify-content: center; align-items: center;
   gap: clamp(32px, 6vw, 96px); padding-top: clamp(36px, 5vw, 64px); border-top: 1px solid var(--line);
 }
