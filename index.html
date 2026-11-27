@@ -44,6 +44,15 @@
       <a href="#galerie">Galerie</a>
     </nav>
     <button class="nav__auth" id="authBtn" type="button">Anmelden</button>
+    <div class="nav__dev" id="devWrap" hidden>
+      <button class="nav__dots" id="devBtn" type="button" aria-label="Admin-Menü" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
+      <div class="devmenu" id="devMenu" hidden>
+        <p class="devmenu__t">Admin</p>
+        <button type="button" class="devmenu__row" id="devToggle" role="switch" aria-checked="false"><span>Entwickleransicht</span><i></i></button>
+      </div>
+    </div>
     <button class="nav__burger" id="burger" type="button" aria-label="Menü" aria-expanded="false">
       <span></span><span></span>
     </button>
@@ -232,7 +241,13 @@
               <i>:</i>
               <div><b id="tS">00</b><span>Sekunden</span></div>
             </div>
-            <p class="polo__date">13.10.2026</p>
+            <div class="polo__dev" id="devTimer">
+              <label for="devDate">Entwickler · Zieldatum</label>
+              <input type="datetime-local" id="devDate">
+              <button type="button" id="devSave">Speichern</button>
+              <span class="polo__devmsg" id="devMsg" role="status"></span>
+            </div>
+            <p class="polo__date" id="poloDate">13.10.2026</p>
           </div>
         </article>
       </div>
@@ -312,16 +327,27 @@
 
   <!-- KREIDETAFEL -->
   <section class="chalk" id="besucher" aria-labelledby="chalkTitle">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <filter id="chalkRough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </svg>
     <div class="wrap">
-      <div class="chalk__frame">
-        <div class="chalk__board">
-          <h2 class="chalk__title" id="chalkTitle">Wer war schon hier?</h2>
-          <p class="chalk__sub" id="chalkSub">Trag dich ein und verewige dich auf der Tafel.</p>
-          <ul class="chalk__list" id="chalkList" aria-live="polite"></ul>
-          <button type="button" class="chalk__cta" id="chalkCta">Anmelden &amp; eintragen</button>
-          <span class="chalk__piece" aria-hidden="true"></span>
-        </div>
+      <div class="sec-head">
+        <p class="eyebrow reveal"><span>05</span> Besucher</p>
+        <h2 class="title title--xl reveal" id="chalkTitle">Wer war <span class="o">hier?</span></h2>
       </div>
+
+      <div class="chalk__board reveal">
+        <div class="chalk__meta">
+          <p class="chalk__count" id="chalkSub">Lade Tafel …</p>
+          <span class="chalk__devtag">Entwickleransicht</span>
+        </div>
+        <ul class="chalk__list" id="chalkList" aria-live="polite"></ul>
+        <button type="button" class="chalk__cta" id="chalkCta">Auf die Tafel schreiben →</button>
+      </div>
+      <div class="chalk__tray" aria-hidden="true"><i class="p1"></i><i class="p2"></i><i class="erase"></i></div>
     </div>
   </section>
 
@@ -334,24 +360,17 @@
       <form id="authForm" novalidate>
         <p class="eyebrow"><span>→</span> <em id="auMode" style="font-style:normal">Registrieren</em></p>
         <h3 class="auth__title" id="authTitle">Willkommen in der <em>Garage</em></h3>
-        <label class="auth__field" id="auNameWrap"><span>Benutzername</span>
-          <input id="auName" name="username" type="text" autocomplete="username" maxlength="20" placeholder="z.B. e46_fan">
+        <label class="auth__field"><span>Benutzername</span>
+          <input id="auName" name="username" type="text" autocomplete="username" maxlength="20" autocapitalize="off" spellcheck="false" placeholder="z.B. e46_fan">
         </label>
-        <label class="auth__field"><span>E-Mail</span>
-          <input id="auMail" name="email" type="email" autocomplete="email" placeholder="du@mail.de" required>
+        <label class="auth__field"><span>Passwort</span>
+          <input id="auPass" name="password" type="password" autocomplete="current-password" placeholder="mind. 6 Zeichen">
         </label>
         <p class="auth__err" id="auErr" role="alert"></p>
-        <button class="auth__submit" id="auSubmit" type="submit">Bestätigungslink senden</button>
-        <button class="auth__out" type="button" id="auSwitch">Schon registriert? Nur anmelden</button>
-        <p class="auth__hint">Wir schicken dir einen Link per E-Mail – kein Passwort nötig. Auf der Tafel erscheint nur dein Benutzername, nie deine E-Mail.</p>
+        <button class="auth__submit" id="auSubmit" type="submit">Konto anlegen</button>
+        <button class="auth__out" type="button" id="auSwitch">Schon ein Konto? Anmelden</button>
+        <p class="auth__hint">Keine E-Mail nötig. Auf der Tafel erscheint nur dein Benutzername. Merk dir dein Passwort – zurücksetzen geht nicht.</p>
       </form>
-
-      <div id="authSent" hidden>
-        <p class="eyebrow"><span>✉</span> Fast geschafft</p>
-        <h3 class="auth__title">Check dein <em>Postfach</em></h3>
-        <p class="auth__hint">Wir haben einen Link an <b id="auSentMail"></b> geschickt. Klick drauf, dann bist du drin. Schau auch im Spam-Ordner nach.</p>
-        <button class="auth__out" type="button" id="auBack">Andere E-Mail verwenden</button>
-      </div>
 
       <div id="authDone" hidden>
         <p class="eyebrow"><span>✓</span> Angemeldet</p>
@@ -408,7 +427,9 @@
   <script>
     // Polo Timer: Countdown bis 13.10.2026, danach zählt er hoch
     (() => {
-      const TARGET = new Date(2026, 9, 13, 0, 0, 0).getTime(); // 13.10.2026, 00:00 (lokale Zeit)
+      let TARGET = new Date('2026-10-12T22:00:00Z').getTime(); // Standard: 13.10.2026, 00:00 Uhr (MESZ); Admin kann es ändern
+      const dateEl = document.getElementById('poloDate');
+      const renderDate = () => { if (dateEl) dateEl.textContent = new Date(TARGET).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
       const $ = id => document.getElementById(id);
       const label = $('poloLabel'), timer = $('poloTimer');
       const els = { d: $('tD'), h: $('tH'), m: $('tM'), s: $('tS') };
@@ -432,8 +453,13 @@
         els.m.textContent = pad(Math.floor(t % 3600 / 60), 2);
         els.s.textContent = pad(t % 60, 2);
       }
+      renderDate();
       tick();
       setInterval(tick, 1000);
+      window.poloTimer = {
+        get: () => TARGET,
+        set(ms) { if (!Number.isFinite(ms)) return; TARGET = ms; mode = null; renderDate(); tick(); }
+      };
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>

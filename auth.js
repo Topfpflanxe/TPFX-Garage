@@ -1,0 +1,203 @@
+/* TPFX Garage – Anmeldung (Benutzername + Passwort, Supabase), Kreidetafel, Admin-Bereich
+   Einrichtung: siehe supabase-setup.sql und die Schritte im Chat. */
+(() => {
+  // === HIER EINTRAGEN (Supabase → Project Settings → API) ===
+  const SUPABASE_URL = '';       // z.B. https://abcdxyz.supabase.co
+  const SUPABASE_ANON_KEY = '';  // "anon public" Key (der ist für den Browser gedacht)
+  // ==========================================================
+
+  // Supabase verlangt intern eine E-Mail. Wir bauen sie aus dem Benutzernamen – es wird nie eine Mail verschickt.
+  const FAKE_DOMAIN = '@tpfx-garage.example';
+  const toEmail = name => name.toLowerCase() + FAKE_DOMAIN;
+
+  const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.6 4.2L12 4l4.4 7.2L21 7l-1.8 11.2H4.8L3 7zm2.2 12.6h13.6V22H5.2v-2.4z"/></svg>';
+  const crownEl = () => { const s = document.createElement('span'); s.className = 'crown'; s.innerHTML = CROWN; return s; };
+
+  const $ = id => document.getElementById(id);
+  const auth = $('auth'), form = $('authForm'), done = $('authDone');
+  const nameIn = $('auName'), passIn = $('auPass'), err = $('auErr'), submit = $('auSubmit');
+  const btn = $('authBtn'), list = $('chalkList'), sub = $('chalkSub'), cta = $('chalkCta');
+  if (!auth || !list) return;
+
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+
+  const ready = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
+  const sb = ready ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+  let me = null;            // { name, admin }
+  let loginMode = false;    // false = Konto anlegen, true = Anmelden
+  let dev = lsGet('tpfx_dev') === '1';
+  let lastFocus = null;
+
+  /* ---------- Tafel ---------- */
+  function li(v, i) {
+    const el = document.createElement('li');
+    el.style.setProperty('--i', i);
+    const no = document.createElement('span'); no.className = 'chalk__no'; no.textContent = String(i + 1).padStart(2, '0');
+    const nm = document.createElement('span'); nm.className = 'chalk__name'; nm.textContent = v.username;
+    if (v.is_admin) {
+      el.classList.add('is-admin');
+      const tag = document.createElement('span'); tag.className = 'chalk__tag'; tag.textContent = 'Founder';
+      el.append(no, crownEl(), nm, tag);
+    } else {
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'chalk__del'; del.textContent = '×';
+      del.dataset.id = v.id; del.dataset.name = v.username;
+      del.setAttribute('aria-label', v.username + ' entfernen');
+      el.append(no, nm, del);
+    }
+    return el;
+  }
+  async function renderBoard() {
+    if (!ready) { sub.textContent = 'Die Tafel wird gerade eingerichtet'; return; }
+    const { data, error } = await sb.from('profiles').select('id,username,is_admin').order('created_at', { ascending: true });
+    if (error) { sub.textContent = 'Die Tafel ist gerade nicht erreichbar'; return; }
+    data.sort((a, b) => Number(b.is_admin) - Number(a.is_admin));
+    list.replaceChildren(...data.map(li));
+    sub.textContent = data.length
+      ? `${data.length} ${data.length === 1 ? 'Besucher war' : 'Besucher waren'} schon hier`
+      : 'Noch leer – sei der Erste';
+  }
+
+  // Admin: Konto entfernen (Rechte werden vom Server geprüft)
+  list.addEventListener('click', async e => {
+    const b = e.target.closest('.chalk__del');
+    if (!b || !sb) return;
+    if (!confirm(`„${b.dataset.name}" von der Tafel entfernen? Das Konto wird gelöscht.`)) return;
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_delete_user', { target: b.dataset.id });
+    if (error) { alert('Das hat nicht geklappt – hast du die neue SQL ausgeführt?'); b.disabled = false; return; }
+    renderBoard();
+  });
+
+  /* ---------- Timer-Datum (gemeinsam, nur Admin darf ändern) ---------- */
+  const TKEY = 'tpfx_target';
+  const applyTarget = iso => { const ms = Date.parse(iso); if (window.poloTimer && Number.isFinite(ms)) window.poloTimer.set(ms); };
+  const pad = n => String(n).padStart(2, '0');
+  const toLocalInput = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const fillDate = () => { if (window.poloTimer) $('devDate').value = toLocalInput(window.poloTimer.get()); };
+
+  async function loadTarget() {
+    const cached = lsGet(TKEY); if (cached) applyTarget(cached);
+    if (!ready) return;
+    const { data } = await sb.from('settings').select('value').eq('key', 'polo_target').maybeSingle();
+    if (data && data.value) { applyTarget(data.value); lsSet(TKEY, data.value); fillDate(); }
+  }
+  $('devSave').addEventListener('click', async () => {
+    const msg = $('devMsg'), v = $('devDate').value;
+    if (!v) { msg.textContent = 'Bitte Datum und Uhrzeit wählen'; return; }
+    const iso = new Date(v).toISOString();
+    msg.textContent = 'Speichere …';
+    const { error } = await sb.from('settings').upsert({ key: 'polo_target', value: iso });
+    if (error) { msg.textContent = 'Fehler – hast du die neue SQL ausgeführt?'; return; }
+    applyTarget(iso); lsSet(TKEY, iso);
+    msg.textContent = 'Gespeichert ✓';
+    setTimeout(() => { msg.textContent = ''; }, 3000);
+  });
+
+  /* ---------- Drei-Punkte-Menü / Entwickleransicht ---------- */
+  const devWrap = $('devWrap'), devBtn = $('devBtn'), devMenu = $('devMenu'), devToggle = $('devToggle');
+  const menu = open => { devMenu.hidden = !open; devBtn.setAttribute('aria-expanded', String(open)); };
+  devBtn.addEventListener('click', () => menu(devMenu.hidden));
+  document.addEventListener('click', e => { if (!devWrap.contains(e.target)) menu(false); });
+  devToggle.addEventListener('click', () => { dev = !dev; lsSet('tpfx_dev', dev ? '1' : '0'); applyDev(); });
+  function applyDev() {
+    const isAdmin = !!(me && me.admin);
+    const on = isAdmin && dev;
+    devWrap.hidden = !isAdmin;
+    if (!isAdmin) menu(false);
+    devToggle.setAttribute('aria-checked', String(on));
+    document.documentElement.classList.toggle('dev-on', on);
+    if (on) fillDate();
+  }
+
+  /* ---------- UI ---------- */
+  function paint() {
+    btn.replaceChildren();
+    if (me && me.admin) btn.append(crownEl());
+    btn.append(me ? me.name : 'Anmelden');
+    cta.hidden = !!me;
+    form.hidden = !!me;
+    done.hidden = !me;
+    if (me) $('auHi').textContent = me.name;
+    applyDev();
+  }
+  function setMode(login) {
+    loginMode = login;
+    $('auMode').textContent = login ? 'Anmelden' : 'Registrieren';
+    submit.textContent = login ? 'Anmelden' : 'Konto anlegen';
+    $('auSwitch').textContent = login ? 'Neu hier? Konto anlegen' : 'Schon ein Konto? Anmelden';
+    passIn.autocomplete = login ? 'current-password' : 'new-password';
+    err.textContent = '';
+  }
+  function open() {
+    lastFocus = document.activeElement;
+    err.textContent = '';
+    paint();
+    auth.classList.add('open'); auth.setAttribute('aria-hidden', 'false');
+    setTimeout(() => (me ? done.querySelector('a,button') : nameIn).focus(), 50);
+  }
+  function close() {
+    auth.classList.remove('open'); auth.setAttribute('aria-hidden', 'true');
+    if (lastFocus) lastFocus.focus();
+  }
+  btn.addEventListener('click', open);
+  cta.addEventListener('click', open);
+  auth.addEventListener('click', e => { if (e.target.closest('[data-auth-close]')) close(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (auth.classList.contains('open')) close();
+    menu(false);
+  });
+  $('auSwitch').addEventListener('click', () => setMode(!loginMode));
+
+  /* ---------- Konto anlegen / Anmelden ---------- */
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!ready) { err.textContent = 'Die Anmeldung ist noch nicht eingerichtet.'; return; }
+    const name = nameIn.value.trim(), pass = passIn.value;
+    if (!/^[A-Za-z0-9_.\-]{3,20}$/.test(name)) { err.textContent = 'Benutzername: 3–20 Zeichen (Buchstaben, Zahlen, _ . -).'; return; }
+    if (pass.length < 6) { err.textContent = 'Das Passwort braucht mindestens 6 Zeichen.'; return; }
+
+    submit.disabled = true; err.textContent = '';
+    try {
+      const res = loginMode
+        ? await sb.auth.signInWithPassword({ email: toEmail(name), password: pass })
+        : await sb.auth.signUp({ email: toEmail(name), password: pass, options: { data: { username: name } } });
+      if (res.error) throw res.error;
+      if (!loginMode && !res.data.session) throw new Error('confirm_on');
+      passIn.value = '';
+      nameIn.value = '';
+    } catch (x) {
+      const m = String(x && x.message || '').toLowerCase();
+      err.textContent =
+        m.includes('already') ? 'Der Name ist schon vergeben.'
+        : m.includes('invalid login') ? 'Name oder Passwort falsch.'
+        : m.includes('confirm_on') ? 'Server-Einstellung fehlt: „Confirm email" in Supabase ausschalten.'
+        : m.includes('rate') ? 'Zu viele Versuche – bitte kurz warten.'
+        : m.includes('password') ? 'Das Passwort ist zu schwach oder zu kurz.'
+        : 'Das hat nicht geklappt, versuch es nochmal.';
+    } finally { submit.disabled = false; }
+  });
+
+  $('authOut').addEventListener('click', async () => { if (sb) await sb.auth.signOut(); close(); });
+
+  /* ---------- Session ---------- */
+  async function loadMe(session) {
+    if (!session) { me = null; paint(); return; }
+    const { data } = await sb.from('profiles').select('username,is_admin').eq('id', session.user.id).maybeSingle();
+    me = data ? { name: data.username, admin: data.is_admin } : null;
+    paint();
+    renderBoard();
+  }
+
+  setMode(false);
+  paint();
+  renderBoard();
+  loadTarget();
+  if (sb) {
+    sb.auth.onAuthStateChange((_evt, session) => { setTimeout(() => loadMe(session), 0); });
+    sb.auth.getSession().then(({ data }) => loadMe(data.session));
+  }
+})();
